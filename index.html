@@ -21,7 +21,21 @@
 <link rel="preload" as="image" href="images/sunrise-poster.jpg" media="(min-width: 700px)">
 <link rel="preload" as="image" href="images/sunrise-phone-poster.jpg" media="(max-width: 699px)">
 <link rel="stylesheet" href="styles.css">
-<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="intro/intro.css">
+<script>
+(function (d) {
+  d.classList.add('js');
+  // First visit: the intro film plays before the page. Skipped for links straight to a
+  // section, for visitors who ask for less motion or less data, and if it cannot load.
+  try {
+    var net = navigator.connection;
+    if (localStorage.getItem('soligen-film') || location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches || (net && net.saveData)) return;
+  } catch (e) { return; }
+  d.classList.add('film-first');
+  window.filmDone = new Promise(function (r) { window.endFilm = function () { d.classList.remove('film-first'); r(); }; });
+  setTimeout(function () { if (!window.filmStarted) window.endFilm(); }, 5000);
+})(document.documentElement);
+</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","name":"Soligen Energy","slogan":"Solar makes life simple","url":"https://www.soligenenergy.com","email":"info@soligenenergy.com","telephone":["+919059707772","+919704757772"],"address":{"@type":"PostalAddress","streetAddress":"Arts College Road, beside Naturals","addressLocality":"Adoni","addressRegion":"Andhra Pradesh","postalCode":"518302","addressCountry":"IN"},"areaServed":["Andhra Pradesh","Telangana"]}
 </script>
@@ -53,6 +67,7 @@
       <a href="#service">Service</a>
       <a href="#clients">Clients</a>
     </nav>
+    <button class="film-open" type="button" hidden><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13.500"/><path d="M12 9.800v10.400l8.400-5.200z"/></svg><span>Watch the film</span></button>
     <a class="btn btn-line top-call" href="tel:+919059707772"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>90597 07772</a>
     <details class="menu">
       <summary aria-label="Menu"><span></span><span></span></summary>
@@ -62,6 +77,7 @@
         <a href="#service">Service</a>
         <a href="#clients">Clients</a>
         <a href="#contact">Contact</a>
+        <a class="film-open" href="#main" hidden>Watch the film</a>
       </nav>
     </details>
   </div>
@@ -432,18 +448,22 @@ document.querySelectorAll('.reveal').forEach((el) => {
 const reveal = new IntersectionObserver((es) => es.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add('in'); reveal.unobserve(e.target); }
 }), { threshold: 0.2 });
-document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el));
+// Wait for the intro film to finish, so the opening headline is seen
+const filmDone = window.filmDone || Promise.resolve();
+filmDone.then(() => document.querySelectorAll('.reveal').forEach((el) => reveal.observe(el)));
 
 // Opening film: a still image sits behind it, so the loop fades instead of jumping
 const film = document.querySelector('.hero-film video');
 const filmToggle = document.querySelector('.film-toggle');
 const saveData = navigator.connection && navigator.connection.saveData;
 if (!calmQuery.matches && !saveData) {
-  film.src = matchMedia('(max-width: 699px)').matches ? 'video/sunrise-phone.mp4' : 'video/sunrise.mp4';
+  filmDone.then(() => {
+    film.src = matchMedia('(max-width: 699px)').matches ? 'video/sunrise-phone.mp4' : 'video/sunrise.mp4';
+    film.play().catch(() => {});
+  });
   film.addEventListener('playing', () => { film.classList.add('on'); filmToggle.hidden = false; });
   film.addEventListener('timeupdate', () => { if (film.duration - film.currentTime < 1.1) film.classList.remove('on'); });
   film.addEventListener('ended', () => { film.currentTime = 0; film.play().catch(() => {}); });
-  film.play().catch(() => {});
 }
 let stopped = false;
 filmToggle.addEventListener('click', () => {
@@ -552,5 +572,6 @@ document.querySelector('.survey').addEventListener('submit', (e) => {
     encodeURIComponent('Free site survey: ' + d.get('Town')) + '&body=' + encodeURIComponent(body);
 });
 </script>
+<script type="module" src="intro/intro.js"></script>
 </body>
 </html>
